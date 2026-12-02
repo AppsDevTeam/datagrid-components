@@ -916,6 +916,21 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 					: QueryObjectByMode::NOT_BETWEEN;
 			}
 
+			// Ze stejneho duvodu konci rozsah 'je mezi' az koncem posledniho dne, jinak by
+			// z nej vypadly vsechny zaznamy zadaneho dne "do".
+			if (
+				is_array($value)
+				&& ($value[0] ?? null) instanceof DateTimeInterface
+				&& ($value[1] ?? null) instanceof DateTimeInterface
+				&& in_array($mode, [QueryObjectByMode::BETWEEN, QueryObjectByMode::NOT_BETWEEN], true)
+				&& $this->getFilter($label)->getType() === 'date'
+			) {
+				$value = [
+					$value[0]->format('Y-m-d 00:00:00'),
+					$value[1]->format('Y-m-d 23:59:59.999999'),
+				];
+			}
+
 			// without this line, I will get Typed property Contributte\Datagrid\Filter\Filter::$value must not be accessed before initialization
 			$this->getFilter($label)->setValue($value);
 			$column = array_keys($this->getFilter($label)->getCondition());
