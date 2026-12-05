@@ -32,6 +32,7 @@ is_active.title: "Show inactive too"
 delete.confirm: "Do you really want to delete this item?"
 delete.label: Delete
 delete.in_use: "The item cannot be deleted, other data refer to it."
+delete.not_found: "The item no longer exists."
 delete.done: "Deleted."
 yes: "Yes"
 no: "No"

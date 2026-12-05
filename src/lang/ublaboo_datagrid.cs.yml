@@ -32,6 +32,7 @@ is_active.title: "Zobrazit i neaktivní"
 delete.confirm: "Opravdu smazat?"
 delete.label: Smazat
 delete.in_use: "Záznam nelze smazat, je navázaný na další data."
+delete.not_found: "Záznam už neexistuje."
 delete.done: "Smazáno."
 yes: "Ano"
 no: "Ne"

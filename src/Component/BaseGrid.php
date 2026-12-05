@@ -16,7 +16,6 @@ use Contributte\Datagrid\Column\Action\Confirmation\StringConfirmation;
 use Contributte\Datagrid\Exception\DatagridException;
 use Contributte\Datagrid\Filter\FilterText;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\NoResultException;
 use Exception;
 use Kdyby\Autowired\Attributes\Autowire;
 use Kdyby\Autowired\AutowireComponentFactories;
@@ -201,7 +200,7 @@ abstract class BaseGrid extends Control
 	 * @throws AbortException
 	 * @throws ReflectionException
 	 * @throws NonUniqueResultException
-	 * @throws NoResultException|InvalidLinkException
+	 * @throws InvalidLinkException
 	 */
 	final public function handleEdit(int $id): void
 	{
@@ -221,7 +220,9 @@ abstract class BaseGrid extends Control
 			} catch (InvalidLinkException|TypeError) {
 				$queryObject = $this->createQueryObject();
 				$this->initQueryObject($queryObject);
-				$row = $queryObject->byId($id)->getQuery()->getSingleResult();
+				if (!$row = $queryObject->byId($id)->getQuery()->getOneOrNullResult()) {
+					$this->getPresenter()->error();
+				}
 				if (is_array($row)) {
 					$entity = $row[0];
 				} else {
@@ -314,7 +315,11 @@ abstract class BaseGrid extends Control
 
 		$queryObject = $this->createQueryObject();
 		$this->initQueryObject($queryObject);
-		$row = $queryObject->byId($id)->getQuery()->getSingleResult();
+		// smazaný nebo nedostupný záznam: dvojklik na Smazat, nebo grid ze starší záložky
+		if (!$row = $queryObject->byId($id)->getQuery()->getOneOrNullResult()) {
+			$this->getPresenter()->flashMessageError('ublaboo_datagrid.delete.not_found');
+			return;
+		}
 		if (is_array($row)) {
 			$entity = $row[0];
 		} else {
