@@ -90,6 +90,17 @@ class FilterPeriod extends OneColumnFilter implements IFilterDate
 		return $this->alwaysApply;
 	}
 
+	/**
+	 * Obdobi vybral uzivatel - vlastni rozsah nebo jine nez vychozi obdobi.
+	 *
+	 * Takove omezeni plati vzdy, i bez dalsiho filtru: uzivatel ho vidi v poli a ceka, ze se
+	 * uplatni. Vychozi obdobi se vybranym nepocita, samotny vypis bez hledani dal neomezuje.
+	 */
+	public function isSelectedByUser(): bool
+	{
+		return $this->getPeriod() !== $this->defaultPeriod;
+	}
+
 	public function addToFormContainer(Container $container): void
 	{
 		$container = $container->addContainer($this->key);
