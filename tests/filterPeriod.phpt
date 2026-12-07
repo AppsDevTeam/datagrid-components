@@ -193,6 +193,36 @@ test('grid without always apply limits the search', function () use ($createGrid
 	$assertLimitedFrom($getPeriodConditions($grid), '-1 month');
 });
 
+// obdobi vybrane uzivatelem plati i bez dalsiho filtru - pole ho ukazuje, tak se musi uplatnit
+test('grid without always apply limits plain listing by custom range', function () use ($createGrid, $getPeriodConditions) {
+	$grid = $createGrid(['createdAtPeriod' => ['range' => '2.12.2026 10:00 - 3.12.2026 10:00']]);
+	$filter = $grid->addFilterPeriod('createdAtPeriod', 'period', 'createdAt');
+
+	$conditions = $getPeriodConditions($grid);
+	Assert::true($filter->isSelectedByUser());
+	Assert::count(1, $conditions);
+	Assert::same(QueryObjectByMode::BETWEEN, $conditions[0]['mode']);
+	Assert::same('2026-12-02 10:00:00', $conditions[0]['value'][0]->format('Y-m-d H:i:s'));
+	Assert::same('2026-12-03 10:00:00', $conditions[0]['value'][1]->format('Y-m-d H:i:s'));
+});
+
+test('grid without always apply limits plain listing by other than default period', function () use ($createGrid, $getPeriodConditions, $assertLimitedFrom) {
+	$grid = $createGrid(['createdAtPeriod' => ['range' => 'ublaboo_datagrid.period.week']]);
+	$filter = $grid->addFilterPeriod('createdAtPeriod', 'period', 'createdAt');
+
+	$assertLimitedFrom($getPeriodConditions($grid), '-7 days');
+	Assert::true($filter->isSelectedByUser());
+});
+
+// vychozi obdobi od vybraneho nejde rozlisit, vypis bez hledani tak dal neomezuje
+test('grid without always apply does not limit plain listing by default period', function () use ($createGrid, $getPeriodConditions) {
+	$grid = $createGrid(['createdAtPeriod' => ['range' => 'ublaboo_datagrid.period.month']]);
+	$filter = $grid->addFilterPeriod('createdAtPeriod', 'period', 'createdAt');
+
+	Assert::same([], $getPeriodConditions($grid));
+	Assert::false($filter->isSelectedByUser());
+});
+
 // grid filtrovany az v query objektu (detail entity, modal) zadny aktivni filtr nema
 test('grid with always apply limits plain listing', function () use ($createGrid, $getPeriodConditions, $assertLimitedFrom) {
 	$grid = $createGrid();

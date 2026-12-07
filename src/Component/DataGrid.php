@@ -689,7 +689,8 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 
 	/**
 	 * $defaultPeriod je predvybrane obdobi (FilterPeriod::DAY az QUARTER), $alwaysApply
-	 * omezi obdobi i bez aktivniho filtru - viz FilterPeriod::$alwaysApply.
+	 * omezi obdobi i bez aktivniho filtru - viz FilterPeriod::$alwaysApply. Obdobi vybrane
+	 * uzivatelem plati i bez aktivniho filtru vzdy - viz FilterPeriod::isSelectedByUser().
 	 *
 	 * @throws DatagridException
 	 */
@@ -715,7 +716,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		$filter->setAlwaysApply($alwaysApply);
 
 		$filter->setCondition(function (QueryObject $query, mixed $value) use ($column, $filter): void {
-			if (!$filter->isAlwaysApplied() && !$this->isSearchActive()) {
+			if (!$filter->isAlwaysApplied() && !$filter->isSelectedByUser() && !$this->isSearchActive()) {
 				return;
 			}
 
