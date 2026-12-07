@@ -26,7 +26,7 @@ use ADT\Utils\Utils;
 use Contributte\Datagrid\Column\ColumnDateTime;
 use Contributte\Datagrid\Column\ColumnNumber;
 use Contributte\Datagrid\Components\DatagridPaginator\DatagridPaginator as ContributteDatagridPaginator;
-use Contributte\Datagrid\Exception\DataGridException;
+use Contributte\Datagrid\Exception\DatagridException;
 use Contributte\Datagrid\Export\Export;
 use ADT\Datagrid\Model\Export\Csv\ExportCsv;
 use Contributte\Datagrid\Filter\Filter;
@@ -308,13 +308,13 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 * Query object s filtry, hledáním a řazením gridu bez načtení řádků - export na pozadí si z něj vezme ID
 	 * (adt/exporter, ExportSection).
 	 *
-	 * @throws DataGridException
+	 * @throws DatagridException
 	 */
 	public function getFilteredQueryObject(): QueryObjectInterface
 	{
 		$dataSource = $this->dataModel?->getDataSource();
 		if (!$dataSource instanceof QueryObjectDataSource) {
-			throw new DataGridException('Grid nemá zdroj dat nad query objektem.');
+			throw new DatagridException('Grid nemá zdroj dat nad query objektem.');
 		}
 
 		$dataSource->filter($this->assembleFilters());
@@ -324,7 +324,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * @throws DataGridException
+	 * @throws DatagridException
 	 */
 	public function handleExport($id): void
 	{
@@ -333,7 +333,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		}
 
 		if ($this->dataModel === null) {
-			throw new DataGridException('You have to set a data source first.');
+			throw new DatagridException('You have to set a data source first.');
 		}
 
 		if ($this->columnsExportOrder !== []) {
@@ -597,7 +597,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * @throws DataGridException
+	 * @throws DatagridException
 	 */
 	public function addIsActiveSwitcher(): void
 	{
@@ -616,7 +616,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * @throws DataGridException
+	 * @throws DatagridException
 	 */
 	public function addSwitcher(string $key, string $name, callable $callback, ?string $column = null, ?string $title = null, bool $defaultValue = true, bool $inAdvancedFilter = true): FilterSwitcher
 	{
@@ -783,7 +783,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		$columns = NULL === $columns ? [$key] : (is_string($columns) ? [$columns] : $columns);
 
 		if (!is_array($columns)) {
-			throw new DataGridException("Filter AjaxSelect can accept only array or string.");
+			throw new DatagridException("Filter AjaxSelect can accept only array or string.");
 		}
 
 		$this->addFilterCheck($key);
