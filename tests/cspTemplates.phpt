@@ -7,8 +7,8 @@ use Tester\Assert;
 require __DIR__ . '/bootstrap.php';
 
 /**
- * Projekty pouzivaji CSP s nonce bez 'unsafe-inline'. Nonce povoli jen <script> (Latte ho
- * doplni samo), inline handlery (onclick=...) ani javascript: URL prohlizec nespusti.
+ * Projekty pouzivaji CSP s nonce bez 'unsafe-inline'. Nonce povoli jen <script> s n:nonce (Latte ho
+ * samo nedoplni), inline handlery (onclick=...) ani javascript: URL prohlizec nespusti.
  * Bez 'unsafe-inline' ve style-src prohlizec zahodi i atributy style="..." (vcetne HTML
  * vkladaneho skriptem) a <style> bez nonce.
  */
@@ -25,6 +25,13 @@ test('sablony nemaji inline handlery udalosti', function () use ($templates) {
 	Assert::notSame([], $templates);
 	foreach ($templates as $name => $template) {
 		Assert::notMatch('~\son[a-z]+\s*=~i', $template, $name);
+	}
+});
+
+
+test('inline skripty maji nonce', function () use ($templates) {
+	foreach ($templates as $name => $template) {
+		Assert::notMatch('~<script\b(?![^>]*\bn:nonce\b)(?![^>]*\bsrc=)[^>]*>~i', $template, $name);
 	}
 });
 
