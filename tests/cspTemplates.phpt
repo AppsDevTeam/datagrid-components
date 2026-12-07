@@ -59,3 +59,8 @@ test('vyber ulozeneho filtru nese id filtru v data atributu', function () use ($
 test('kliknuti na ulozeny filtr obsluhuje delegovany listener ve skriptu gridu', function () use ($templates) {
 	Assert::match('~\{define gridScript\}.*document\.addEventListener\(\'click\'.*closest\(\'\[data-grid-filter-id\]\'\).*\{=\\\\ADT\\\\Datagrid\\\\Component\\\\DataGrid::SELECTED_GRID_FILTER_KEY\}.*form\.submit\(\).*\{/define\}~s', $templates['DataGrid.latte']);
 });
+
+
+test('skript gridu se v AJAX odpovedi nevykresluje', function () use ($templates) {
+	Assert::match('~\{if !\$presenter->isAjax\(\)\}\s*\{include gridScript\}\s*\{/if\}~', $templates['DataGrid.latte']);
+});
