@@ -728,7 +728,10 @@
 	<i n:class="$isActive === null ? 'fa-regular fa-square text-muted' : ($isActive ? 'fa-solid fa-square-check text-success' : 'fa-solid fa-square-xmark text-danger')"></i>
 {/define}
 
-{include gridScript}
+{* V AJAX snippetu by skript nesl nonce jiného requestu a CSP by ho zablokovala - listenery se navěšují jednou na DOMContentLoaded *}
+{if !$presenter->isAjax()}
+	{include gridScript}
+{/if}
 
 {define gridScript}
 	<script n:nonce>
