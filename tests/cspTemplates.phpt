@@ -9,6 +9,8 @@ require __DIR__ . '/bootstrap.php';
 /**
  * Projekty pouzivaji CSP s nonce bez 'unsafe-inline'. Nonce povoli jen <script> (Latte ho
  * doplni samo), inline handlery (onclick=...) ani javascript: URL prohlizec nespusti.
+ * Bez 'unsafe-inline' ve style-src prohlizec zahodi i atributy style="..." (vcetne HTML
+ * vkladaneho skriptem) a <style> bez nonce.
  */
 
 $templates = [];
@@ -30,6 +32,14 @@ test('sablony nemaji inline handlery udalosti', function () use ($templates) {
 test('sablony nemaji javascript: URL', function () use ($templates) {
 	foreach ($templates as $name => $template) {
 		Assert::notMatch('~javascript:~i', $template, $name);
+	}
+});
+
+
+test('sablony nemaji inline styly', function () use ($templates) {
+	foreach ($templates as $name => $template) {
+		Assert::notMatch('~\sstyle\s*=~i', $template, $name);
+		Assert::notMatch('~<style\b~i', $template, $name);
 	}
 });
 
