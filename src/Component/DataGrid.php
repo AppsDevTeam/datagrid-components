@@ -692,6 +692,15 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 * omezi obdobi i bez aktivniho filtru - viz FilterPeriod::$alwaysApply. Obdobi vybrane
 	 * uzivatelem plati i bez aktivniho filtru vzdy - viz FilterPeriod::isSelectedByUser().
 	 *
+	 * Proc vychozi obdobi samotny vypis neomezuje: obdobi je hlavne pojistka vykonu pro
+	 * hledani, ne filtr pro prohlizeni. Logy byvaji v TimescaleDB rozdelene na casove chunky
+	 * a starsi chunky jsou komprimovane. Vypis bez hledani (razeni od nejnovejsich a limit)
+	 * sahne jen do nejnovejsiho chunku a je levny i bez omezeni, a vychozi obdobi by v nem
+	 * jen schovalo starsi zaznamy. Hledani bez casoveho omezeni ale musi projit vsechny chunky
+	 * vcetne komprimovanych, kde nejdou pouzit indexy a kazda davka se dekomprimuje - proto
+	 * se pri aktivnim filtru vychozi obdobi uplatni. Obdobi vybrane uzivatelem omezeni jen
+	 * zuzi (Timescale preskoci chunky mimo rozsah), takze plati vzdy.
+	 *
 	 * @throws DatagridException
 	 */
 	public function addFilterPeriod(
