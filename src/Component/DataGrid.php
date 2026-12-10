@@ -360,10 +360,11 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 				// entite neexistuji a rekonstruovane sloupce bez rendereru by na nich spadly
 				// (PropertyAccessor). Takovy grid se exportuje pres vyrenderovane radky (viz
 				// exportRenderedItems). Pozna se peekem prvniho radku - entitni hydratace vraci
-				// objekty, skalarni pole.
+				// objekty, skalarni pole. Radky se pak ctou az z data source po sort callbacku,
+				// ne primo z query objektu: grid jim v nem muze dopocitat sloupce (setData).
 				$peek = $queryObject->fetch(1);
 				if ($peek !== [] && is_array(reset($peek))) {
-					$this->exportRenderedItems($queryObject->fetch(), $export);
+					return;
 				}
 
 				$this->sendExport($export, $queryObject, array_map(function ($column) {
@@ -395,7 +396,8 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 			$filter
 		);
 
-		// Jiny zdroj nez query object (pole, vlastni data source) se znovu nacist neda
+		// Skalarni grid nad query objektem a jiny zdroj nez query object (pole, vlastni data
+		// source) - ten se znovu nacist neda
 		$this->exportRenderedItems($items, $export);
 	}
 
