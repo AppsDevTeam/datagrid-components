@@ -751,17 +751,30 @@
 			}
 		}
 
-		function hideIsActiveHeader() {
-			const target = document.querySelector('tbody .col-isActive');
-			const header = document.querySelector('thead .col-isActive');
-
-			if (target && header) {
-				if (target.classList.contains('d-none')) {
-					header.classList.add('d-none');
-				} else {
-					header.classList.remove('d-none');
+		// Hlavička sloupce isActive: buňky skrývá server (d-none při zapnutém přepínači), hlavičku tabulky ale AJAX
+		// (přepínač, filtr) nepřekreslí. Sladí se proto s buňkami své tabulky po každé změně DOM - jQuery ajaxComplete
+		// u AJAXu přes Naja (fetch) nenastane, hlavička pak zůstala skrytá nad viditelnými buňkami.
+		function syncIsActiveHeaders() {
+			document.querySelectorAll('thead .col-isActive').forEach((header) => {
+				const cell = header.closest('table')?.querySelector('tbody .col-isActive');
+				if (cell) {
+					header.classList.toggle('d-none', cell.classList.contains('d-none'));
 				}
-			}
+			});
+		}
+
+		if (!window.datagridIsActiveHeaderObserved) {
+			window.datagridIsActiveHeaderObserved = true;
+			let scheduled = false;
+			new MutationObserver(() => {
+				if (!scheduled) {
+					scheduled = true;
+					requestAnimationFrame(() => {
+						scheduled = false;
+						syncIsActiveHeaders();
+					});
+				}
+			}).observe(document.documentElement, { childList: true, subtree: true });
 		}
 
 
@@ -786,13 +799,11 @@
 		document.addEventListener("DOMContentLoaded", () => {
 			const inputSelector = '.form-group-filter input:not([name*="advanced"])';
 
-			hideIsActiveHeader();
+			syncIsActiveHeaders();
 			toggleClass($(inputSelector)[0]);
 			$(inputSelector).change((e) => {
 				toggleClass(e.currentTarget);
 			});
-
-			$(document).ajaxComplete(() => hideIsActiveHeader());
 		});
 	</script>
 {/define}
