@@ -42,6 +42,7 @@ use Nette\Application\UI\Form;
 use Nette\Utils\DateTime;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
+use Tracy\Debugger;
 
 class DataGrid extends \Contributte\Datagrid\Datagrid
 {
@@ -54,11 +55,12 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	];
 
 	/**
-	 * Klíče, které sloupec s daty mít nesmí. Datagrid dává každému sloupci třídu `col-<klíč>` a tyhle třídy
+	 * Klíče, které by sloupec s daty mít neměl. Datagrid dává každému sloupci třídu `col-<klíč>` a tyhle třídy
 	 * patří sloupcům, které kreslí šablona gridu: `col-action` sloupci s akcemi řádku, `col-checkbox` sloupci
 	 * se zaškrtávátky hromadných akcí. Styly a skripty (fancyadmin _datagrid.scss, datagrid.js) s nimi
 	 * zacházejí jako s těmito sloupci: sloupec je lepivý vpravo, klik do buňky neotevře detail řádku
-	 * a panel filtru v hlavičce nejde zavřít.
+	 * a panel filtru v hlavičce nejde zavřít. Projekty ale klíč `action` používají i záměrně pro vlastní
+	 * sloupec s tlačítky (`{define col-action}`), proto jen upozornění, ne výjimka (addColumn()).
 	 */
 	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
 
@@ -528,20 +530,29 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * @throws DatagridException když klíč patří sloupci, který kreslí šablona gridu (RESERVED_COLUMN_KEYS)
+	 * Mimo produkční režim upozorní (E_USER_DEPRECATED) na sloupec s klíčem z RESERVED_COLUMN_KEYS.
+	 * Deprecation proto, že strict mode Tracy (Nette Configurator, adt/configurator) ji na rozdíl
+	 * od E_USER_WARNING nepřevede na výjimku, vývojář ji uvidí v Tracy baru. V produkci by se psala
+	 * do logu (a mailem) při každém vykreslení gridu, proto se tam nevolá.
 	 */
 	protected function addColumn(string $key, Column $column): Column
 	{
-		if (in_array($key, self::RESERVED_COLUMN_KEYS, true)) {
-			throw new DatagridException(sprintf(
-				'Column key [%s] is reserved: the column would get the class col-%s of the grid\'s own %s column. '
-				. 'Use another key and pass the property as the column argument, e.g. addColumnText(\'%s\', $name, \'%s\').',
+		if (
+			in_array($key, self::RESERVED_COLUMN_KEYS, true)
+			&& !(class_exists(Debugger::class) && Debugger::$productionMode === true)
+		) {
+			trigger_error(sprintf(
+				'Datagrid column key [%s] is reserved: the column gets the class col-%s of the grid\'s own %s column '
+				. '(sticky on the right, row click ignored, header filter panel cannot be closed). '
+				. 'For a data column use another key and pass the property as the column argument, '
+				. 'e.g. addColumnText(\'%s\', $name, \'%s\'). A column with buttons drawn by {define col-%s} may keep it.',
 				$key,
 				$key,
 				$key === 'action' ? 'row actions' : 'group action checkbox',
 				$key . 'Value',
 				$key,
-			));
+				$key,
+			), E_USER_DEPRECATED);
 		}
 
 		return parent::addColumn($key, $column);
