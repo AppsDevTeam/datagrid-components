@@ -751,9 +751,8 @@
 			}
 		}
 
-		// Hlavička sloupce isActive: buňky skrývá server (d-none při zapnutém přepínači), hlavičku tabulky ale AJAX
-		// (přepínač, filtr) nepřekreslí. Sladí se proto s buňkami své tabulky po každé změně DOM - jQuery ajaxComplete
-		// u AJAXu přes Naja (fetch) nenastane, hlavička pak zůstala skrytá nad viditelnými buňkami.
+		// Buňky sloupce isActive skrývá server, thead ale AJAX nepřekresluje. Hlavička se proto sladí s buňkami
+		// po každé změně DOM - jQuery ajaxComplete u AJAXu přes Naja (fetch) nenastane.
 		function syncIsActiveHeaders() {
 			document.querySelectorAll('thead .col-isActive').forEach((header) => {
 				const cell = header.closest('table')?.querySelector('tbody .col-isActive');
