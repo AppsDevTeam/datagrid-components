@@ -4,7 +4,9 @@
  *}
 
 {if $outer}
-	<div class="form-group-filter mr-2 mb-3">
+	{* Třída form-group-filter-text: lupu ve fancyadmin dostává jen textový filtr a hledání (grid-filter-search),
+	   ne ostatní filtry s textovým polem (datum, Tom Select) *}
+	<div class="form-group-filter form-group-filter-text mr-2 mb-3">
 		{label $input, class => 'filter-range-delimiter control-label text-left' /}
 		{ADT\Datagrid\Component\FilterInput::render($input, ['class' => 'form-control text'])|noescape}
 	</div>
