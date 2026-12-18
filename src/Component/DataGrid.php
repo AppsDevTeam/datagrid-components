@@ -52,6 +52,13 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		'ajax datagrid-edit'
 	];
 
+	/**
+	 * Datagrid dává sloupci třídu `col-<klíč>` a `col-action` / `col-checkbox` patří sloupcům, které kreslí šablona
+	 * (akce řádku, zaškrtávátka). Sloupec s tlačítky pod klíčem `action` je záměrný, filtr na něm ale znamená
+	 * datový sloupec a jeho panel v hlavičce nejde zavřít.
+	 */
+	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
+
 	protected GridFilterQueryFactory $gridFilterQueryFactory;
 	protected EntityManager $em;
 	protected Exporter $exporter;
@@ -159,6 +166,8 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 */
 	public function render(): void
 	{
+		$this->checkReservedColumnKeys();
+
 		$selectedGridFilter = null;
 		if ($this->isFilterActive(self::SELECTED_GRID_FILTER_KEY)) {
 			$selectedGridFilter = $this->gridFilterQueryFactory
@@ -515,6 +524,23 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	): FilterMultiSelect {
 		return parent::addFilterMultiSelect($key, $name, $options, $column)
 			->setAttribute('class', []);
+	}
+
+	/**
+	 * @throws DatagridException
+	 */
+	private function checkReservedColumnKeys(): void
+	{
+		foreach (self::RESERVED_COLUMN_KEYS as $key) {
+			if (isset($this->columns[$key], $this->filters[$key])) {
+				throw new DatagridException(sprintf(
+					'Datagrid column [%1$s] has a filter, but its key is reserved: the column gets the class col-%1$s '
+					. 'of the grid\'s own column. Use another key for the column and the filter and pass the property '
+					. 'as the column argument, e.g. addColumnText(\'%1$sValue\', $name, \'%1$s\').',
+					$key,
+				));
+			}
+		}
 	}
 
 	public function addColumnDateTime(string $key, string $name, ?string $column = null): ColumnDateTime
