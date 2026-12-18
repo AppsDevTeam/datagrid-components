@@ -42,7 +42,6 @@ use Nette\Application\UI\Form;
 use Nette\Utils\DateTime;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
-use Tracy\Debugger;
 
 class DataGrid extends \Contributte\Datagrid\Datagrid
 {
@@ -60,7 +59,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 * se zaškrtávátky hromadných akcí. Styly a skripty (fancyadmin _datagrid.scss, datagrid.js) s nimi
 	 * zacházejí jako s těmito sloupci: sloupec je lepivý vpravo, klik do buňky neotevře detail řádku
 	 * a panel filtru v hlavičce nejde zavřít. Projekty ale klíč `action` používají i záměrně pro vlastní
-	 * sloupec s tlačítky (`{define col-action}`), proto jen upozornění, ne výjimka (addColumn()).
+	 * sloupec s tlačítky (`{define col-action}`), proto varování, ne výjimka (addColumn()).
 	 */
 	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
 
@@ -530,29 +529,27 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * Mimo produkční režim upozorní (E_USER_DEPRECATED) na sloupec s klíčem z RESERVED_COLUMN_KEYS.
-	 * Deprecation proto, že strict mode Tracy (Nette Configurator, adt/configurator) ji na rozdíl
-	 * od E_USER_WARNING nepřevede na výjimku, vývojář ji uvidí v Tracy baru. V produkci by se psala
-	 * do logu (a mailem) při každém vykreslení gridu, proto se tam nevolá.
+	 * Sloupec s klíčem z RESERVED_COLUMN_KEYS vyvolá E_USER_WARNING. Ve vývojovém režimu ho strict mode Tracy
+	 * (Nette Configurator, adt/configurator) převede na výjimku, takže vývojář klíč opraví hned. V produkci
+	 * se varování zaloguje a sloupec se přidá jako dřív, záměrné sloupce s tlačítky tam nespadnou.
 	 */
 	protected function addColumn(string $key, Column $column): Column
 	{
-		if (
-			in_array($key, self::RESERVED_COLUMN_KEYS, true)
-			&& !(class_exists(Debugger::class) && Debugger::$productionMode === true)
-		) {
+		if (in_array($key, self::RESERVED_COLUMN_KEYS, true)) {
 			trigger_error(sprintf(
 				'Datagrid column key [%s] is reserved: the column gets the class col-%s of the grid\'s own %s column '
 				. '(sticky on the right, row click ignored, header filter panel cannot be closed). '
 				. 'For a data column use another key and pass the property as the column argument, '
-				. 'e.g. addColumnText(\'%s\', $name, \'%s\'). A column with buttons drawn by {define col-%s} may keep it.',
+				. 'e.g. addColumnText(\'%s\', $name, \'%s\'). A column with buttons drawn by {define col-%s}: rename the key and the block '
+				. 'and keep the behaviour with ->addCellAttributes([\'class\' => \'col-%s\']).',
 				$key,
 				$key,
 				$key === 'action' ? 'row actions' : 'group action checkbox',
 				$key . 'Value',
 				$key,
 				$key,
-			), E_USER_DEPRECATED);
+				$key,
+			), E_USER_WARNING);
 		}
 
 		return parent::addColumn($key, $column);
