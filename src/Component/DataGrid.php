@@ -23,6 +23,7 @@ use ADT\Datagrid\Filter\FilterPeriod;
 use ADT\Datagrid\Filter\FilterSwitcher;
 use ADT\QueryObjectDataSource\QueryObjectDataSource;
 use ADT\Utils\Utils;
+use Contributte\Datagrid\Column\Column;
 use Contributte\Datagrid\Column\ColumnDateTime;
 use Contributte\Datagrid\Column\ColumnNumber;
 use Contributte\Datagrid\Components\DatagridPaginator\DatagridPaginator as ContributteDatagridPaginator;
@@ -51,6 +52,15 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	public const array ACTION_NOT_DROPDOWN_ITEM = [
 		'ajax datagrid-edit'
 	];
+
+	/**
+	 * Klíče, které sloupec s daty mít nesmí. Datagrid dává každému sloupci třídu `col-<klíč>` a tyhle třídy
+	 * patří sloupcům, které kreslí šablona gridu: `col-action` sloupci s akcemi řádku, `col-checkbox` sloupci
+	 * se zaškrtávátky hromadných akcí. Styly a skripty (fancyadmin _datagrid.scss, datagrid.js) s nimi
+	 * zacházejí jako s těmito sloupci: sloupec je lepivý vpravo, klik do buňky neotevře detail řádku
+	 * a panel filtru v hlavičce nejde zavřít.
+	 */
+	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
 
 	protected GridFilterQueryFactory $gridFilterQueryFactory;
 	protected EntityManager $em;
@@ -515,6 +525,26 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	): FilterMultiSelect {
 		return parent::addFilterMultiSelect($key, $name, $options, $column)
 			->setAttribute('class', []);
+	}
+
+	/**
+	 * @throws DatagridException když klíč patří sloupci, který kreslí šablona gridu (RESERVED_COLUMN_KEYS)
+	 */
+	protected function addColumn(string $key, Column $column): Column
+	{
+		if (in_array($key, self::RESERVED_COLUMN_KEYS, true)) {
+			throw new DatagridException(sprintf(
+				'Column key [%s] is reserved: the column would get the class col-%s of the grid\'s own %s column. '
+				. 'Use another key and pass the property as the column argument, e.g. addColumnText(\'%s\', $name, \'%s\').',
+				$key,
+				$key,
+				$key === 'action' ? 'row actions' : 'group action checkbox',
+				$key . 'Value',
+				$key,
+			));
+		}
+
+		return parent::addColumn($key, $column);
 	}
 
 	public function addColumnDateTime(string $key, string $name, ?string $column = null): ColumnDateTime
