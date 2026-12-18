@@ -737,18 +737,11 @@
 	<script n:nonce>
 		function toggleClass(input) {
 
-			if (input === undefined) {
+			if (!input) {
 				return;
 			}
 
-			const className = 'sent';
-
-			if (input.value) {
-				$(input).addClass(className)
-			}
-			else {
-				$(input).removeClass(className);
-			}
+			input.classList.toggle('sent', !!input.value);
 		}
 
 		// Buňky sloupce isActive skrývá server, thead ale AJAX nepřekresluje. Hlavička se proto sladí s buňkami
@@ -799,10 +792,10 @@
 			const inputSelector = '.form-group-filter input:not([name*="advanced"])';
 
 			syncIsActiveHeaders();
-			toggleClass($(inputSelector)[0]);
-			$(inputSelector).change((e) => {
+			toggleClass(document.querySelector(inputSelector));
+			document.querySelectorAll(inputSelector).forEach((input) => input.addEventListener('change', (e) => {
 				toggleClass(e.currentTarget);
-			});
+			}));
 		});
 	</script>
 {/define}
