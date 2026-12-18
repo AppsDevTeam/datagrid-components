@@ -23,7 +23,6 @@ use ADT\Datagrid\Filter\FilterPeriod;
 use ADT\Datagrid\Filter\FilterSwitcher;
 use ADT\QueryObjectDataSource\QueryObjectDataSource;
 use ADT\Utils\Utils;
-use Contributte\Datagrid\Column\Column;
 use Contributte\Datagrid\Column\ColumnDateTime;
 use Contributte\Datagrid\Column\ColumnNumber;
 use Contributte\Datagrid\Components\DatagridPaginator\DatagridPaginator as ContributteDatagridPaginator;
@@ -54,12 +53,9 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	];
 
 	/**
-	 * Klíče, které by sloupec s daty mít neměl. Datagrid dává každému sloupci třídu `col-<klíč>` a tyhle třídy
-	 * patří sloupcům, které kreslí šablona gridu: `col-action` sloupci s akcemi řádku, `col-checkbox` sloupci
-	 * se zaškrtávátky hromadných akcí. Styly a skripty (fancyadmin _datagrid.scss, datagrid.js) s nimi
-	 * zacházejí jako s těmito sloupci: sloupec je lepivý vpravo, klik do buňky neotevře detail řádku
-	 * a panel filtru v hlavičce nejde zavřít. Projekty ale klíč `action` používají i záměrně pro vlastní
-	 * sloupec s tlačítky (`{define col-action}`), proto varování, ne výjimka (addColumn()).
+	 * Datagrid dává sloupci třídu `col-<klíč>` a `col-action` / `col-checkbox` patří sloupcům, které kreslí šablona
+	 * (akce řádku, zaškrtávátka). Sloupec s tlačítky pod klíčem `action` je záměrný, filtr na něm ale znamená
+	 * datový sloupec a jeho panel v hlavičce nejde zavřít.
 	 */
 	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
 
@@ -170,6 +166,8 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 */
 	public function render(): void
 	{
+		$this->checkReservedColumnKeys();
+
 		$selectedGridFilter = null;
 		if ($this->isFilterActive(self::SELECTED_GRID_FILTER_KEY)) {
 			$selectedGridFilter = $this->gridFilterQueryFactory
@@ -529,30 +527,20 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	}
 
 	/**
-	 * Sloupec s klíčem z RESERVED_COLUMN_KEYS vyvolá E_USER_WARNING. Ve vývojovém režimu ho strict mode Tracy
-	 * (Nette Configurator, adt/configurator) převede na výjimku, takže vývojář klíč opraví hned. V produkci
-	 * se varování zaloguje a sloupec se přidá jako dřív, záměrné sloupce s tlačítky tam nespadnou.
+	 * @throws DatagridException
 	 */
-	protected function addColumn(string $key, Column $column): Column
+	private function checkReservedColumnKeys(): void
 	{
-		if (in_array($key, self::RESERVED_COLUMN_KEYS, true)) {
-			trigger_error(sprintf(
-				'Datagrid column key [%s] is reserved: the column gets the class col-%s of the grid\'s own %s column '
-				. '(sticky on the right, row click ignored, header filter panel cannot be closed). '
-				. 'For a data column use another key and pass the property as the column argument, '
-				. 'e.g. addColumnText(\'%s\', $name, \'%s\'). A column with buttons drawn by {define col-%s}: rename the key and the block '
-				. 'and keep the behaviour with ->addCellAttributes([\'class\' => \'col-%s\']).',
-				$key,
-				$key,
-				$key === 'action' ? 'row actions' : 'group action checkbox',
-				$key . 'Value',
-				$key,
-				$key,
-				$key,
-			), E_USER_WARNING);
+		foreach (self::RESERVED_COLUMN_KEYS as $key) {
+			if (isset($this->columns[$key], $this->filters[$key])) {
+				throw new DatagridException(sprintf(
+					'Datagrid column [%1$s] has a filter, but its key is reserved: the column gets the class col-%1$s '
+					. 'of the grid\'s own column. Use another key for the column and the filter and pass the property '
+					. 'as the column argument, e.g. addColumnText(\'%1$sValue\', $name, \'%1$s\').',
+					$key,
+				));
+			}
 		}
-
-		return parent::addColumn($key, $column);
 	}
 
 	public function addColumnDateTime(string $key, string $name, ?string $column = null): ColumnDateTime

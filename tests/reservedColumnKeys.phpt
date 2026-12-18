@@ -3,45 +3,58 @@
 declare(strict_types=1);
 
 use ADT\Datagrid\Component\DataGrid;
+use Contributte\Datagrid\Exception\DatagridException;
 use Tester\Assert;
 
 /**
- * Sloupec s klíčem `action` nebo `checkbox` (DataGrid::RESERVED_COLUMN_KEYS) vyvolá E_USER_WARNING
- * (ve vývoji ho strict mode Tracy převede na výjimku, v produkci se zaloguje).
- *
- * Datagrid dává sloupci třídu `col-<klíč>`. `col-action` a `col-checkbox` patří sloupcům, které kreslí
- * šablona gridu (akce řádku, zaškrtávátka hromadných akcí). Datový sloupec `action` v logu změn fancyadmin
- * (#179) byl kvůli tomu lepivý vpravo, klik do buňky neotevřel detail a panel filtru nešel zavřít.
- * Výjimka to není, aby v produkci nespadly záměrné sloupce s tlačítky ({define col-action}).
+ * Sloupec s klíčem `action` nebo `checkbox` (DataGrid::RESERVED_COLUMN_KEYS) dostane třídu sloupce, který kreslí
+ * šablona gridu. Sloupec s tlačítky pod tímto klíčem je záměrný, s filtrem jde o datový sloupec a jeho panel
+ * filtru v hlavičce nejde zavřít - grid to při vykreslení odmítne.
  */
 
 require __DIR__ . '/bootstrap.php';
 
 
-test('sloupec s vyhrazeným klíčem varuje u všech typů sloupců a přidá se', function () {
+function checkReservedColumnKeys(DataGrid $grid): void
+{
+	(fn() => $this->checkReservedColumnKeys())->call($grid);
+}
+
+
+test('sloupec s vyhrazeným klíčem a filtrem vyhodí výjimku', function () {
 	foreach (DataGrid::RESERVED_COLUMN_KEYS as $key) {
-		foreach (['addColumnText', 'addColumnNumber', 'addColumnDateTime', 'addColumnLink', 'addColumnStatus'] as $method) {
-			$grid = new DataGrid();
-			Assert::error(fn() => $grid->$method($key, 'name'), E_USER_WARNING, "%a%[$key] is reserved%a%addCellAttributes(['class' => 'col-$key'])%a%");
-			Assert::true(isset($grid->getColumns()[$key]), "$method($key)");
-		}
+		$grid = new DataGrid();
+		$grid->addColumnText($key, 'name');
+		$grid->addFilterText($key, 'name');
+
+		Assert::exception(fn() => checkReservedColumnKeys($grid), DatagridException::class, "%a%[$key]%a%");
 	}
 });
 
 
-test('hodnota z property action jde vypsat pod jiným klíčem', function () {
+test('sloupec s vyhrazeným klíčem bez filtru projde (sloupec s tlačítky)', function () {
+	foreach (DataGrid::RESERVED_COLUMN_KEYS as $key) {
+		$grid = new DataGrid();
+		$grid->addColumnText($key, 'name');
+
+		Assert::noError(fn() => checkReservedColumnKeys($grid));
+	}
+});
+
+
+test('filtr s vyhrazeným klíčem bez sloupce projde', function () {
+	$grid = new DataGrid();
+	$grid->addFilterText('action', 'name');
+
+	Assert::noError(fn() => checkReservedColumnKeys($grid));
+});
+
+
+test('hodnota z property action jde vypsat a filtrovat pod jiným klíčem', function () {
 	$grid = new DataGrid();
 	$column = $grid->addColumnText('changeAction', 'name', 'action');
+	$grid->addFilterText('changeAction', 'name', 'action');
 
 	Assert::same('action', $column->getColumn());
-	Assert::same($column, $grid->getColumn('changeAction'));
-});
-
-
-test('podobné klíče vyhrazené nejsou', function () {
-	$grid = new DataGrid();
-
-	foreach (['actions', 'actionAt', 'items', 'isActive', 'name'] as $key) {
-		Assert::noError(fn() => $grid->addColumnText($key, 'name'));
-	}
+	Assert::noError(fn() => checkReservedColumnKeys($grid));
 });

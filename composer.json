@@ -20,6 +20,9 @@
     "adt/files": "^6.0 || ^7.0",
     "adt/exporter": "^1.0"
   },
+  "conflict": {
+    "adt/fancyadmin": "<2.16.0"
+  },
   "autoload": {
     "psr-4": {
       "ADT\\Datagrid\\": "src/"
