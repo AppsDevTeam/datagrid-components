@@ -20,7 +20,7 @@ final readonly class CsvExportGenerator implements ExportFileGenerator
 		}
 		$section = reset($sections);
 
-		if (GeneratorHelper::isRawRows($section['items'])) {
+		if (GeneratorHelper::isRawRows($section['items'], $section['columns'])) {
 			$data = array_merge([array_values($section['columns'])], array_values($section['items']));
 		} else {
 			[$rows, $cols] = GeneratorHelper::buildRowsAndColumns($section['items'], $section['columns']);

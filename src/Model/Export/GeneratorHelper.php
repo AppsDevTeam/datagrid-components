@@ -32,9 +32,14 @@ final class GeneratorHelper
 	}
 
 	/** Radky agregatove sekce (pole poli) vs. nactene entity */
-	public static function isRawRows(array $items): bool
+	public static function isRawRows(array $items, array $columns): bool
 	{
-		return $items !== [] && is_array(reset($items));
+		// Prazdna sekce nema radek, podle ktereho by se poznala - raw sekce ma ale misto definic sloupcu jen popisky
+		if ($items === []) {
+			return !is_array(reset($columns));
+		}
+
+		return is_array(reset($items));
 	}
 
 	/**
