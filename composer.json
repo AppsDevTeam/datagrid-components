@@ -21,7 +21,7 @@
     "adt/exporter": "^1.0"
   },
   "conflict": {
-    "adt/fancyadmin": "<2.16.0"
+    "adt/fancyadmin": "<1.15.7 || >=2.0.0 <2.16.0"
   },
   "autoload": {
     "psr-4": {
