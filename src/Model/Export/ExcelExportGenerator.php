@@ -25,7 +25,7 @@ final readonly class ExcelExportGenerator implements ExportFileGenerator
 	{
 		$writer = new SafeXlsxWriter();
 		foreach ($sections as $name => $section) {
-			if (GeneratorHelper::isRawRows($section['items'])) {
+			if (GeneratorHelper::isRawRows($section['items'], $section['columns'])) {
 				// agregatova sekce: radky jsou hotove (snapshot z auditu)
 				$data = array_merge([array_values($section['columns'])], array_values($section['items']));
 			} else {
