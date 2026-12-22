@@ -59,6 +59,11 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 	 */
 	public const array RESERVED_COLUMN_KEYS = ['action', 'checkbox'];
 
+	private const int RENDERED_EXPORT_BATCH_SIZE = 500;
+
+	/** Nejvíc řádků exportu, který se renderuje v requestu - viz exportRenderedQuery(). */
+	protected int $renderedExportLimit = 10000;
+
 	protected GridFilterQueryFactory $gridFilterQueryFactory;
 	protected EntityManager $em;
 	protected Exporter $exporter;
@@ -375,6 +380,10 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 					$this->exportRenderedItems($queryObject->fetch(), $export);
 				}
 
+				if (!$this->exporter->canReload($queryObject)) {
+					$this->exportRenderedQuery($dataSource, $export);
+				}
+
 				$this->sendExport($export, $queryObject, array_map(function ($column) {
 					return [
 						'name' => $column->getName(),
@@ -424,7 +433,58 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		$this->sendExport($export, $excelDataModel->getSimpleData(false), $excelDataModel->getHeader());
 	}
 
-	private function sendExport(Export $export, mixed $source, array $columns): never
+	/**
+	 * Export dotazu nad jiným EntityManagerem, než má exporter (např. oddělené úložiště logů). Podle ID by
+	 * řádky hledal ve své databázi a soubor by vyšel prázdný, proto dostane řádky už vyrenderované.
+	 *
+	 * Renderuje se v requestu (renderery sloupců jinde nejsou), proto strop. Po dávkách, ať v paměti
+	 * nezůstanou všechny entity - řádek logu může nést celý payload.
+	 */
+	private function exportRenderedQuery(QueryObjectDataSource $dataSource, Export $export): never
+	{
+		$queryObject = $dataSource->getQueryObject();
+
+		if ($queryObject->fetch(1, $this->renderedExportLimit) !== []) {
+			$this->getPresenter()->flashMessageWarning($this->getTranslator()->translate(
+				'ublaboo_datagrid.export.too_large',
+				['limit' => number_format($this->renderedExportLimit, 0, ',', ' ')],
+			));
+			$this->redirect('this');
+		}
+
+		$ids = $rows = $batch = [];
+		$renderBatch = function () use ($dataSource, $queryObject, &$ids, &$rows, &$batch): void {
+			// renderer si může sáhnout pro načtené řádky do data source (popisky jedním dotazem pro všechny)
+			$dataSource->setData($batch);
+			$items = array_map(fn(object $item) => new Row($this, $item, $this->primaryKey), $batch);
+			foreach ((new ExcelDataModel($items, $this->columns, $this->getTranslator()))->getSimpleData(false) as $_row) {
+				$rows[] = $_row;
+			}
+			foreach ($items as $_item) {
+				$ids[] = $_item->getId();
+			}
+			$batch = [];
+			$queryObject->getEntityManager()->clear();
+		};
+
+		foreach ($queryObject->getQuery()->setMaxResults($this->renderedExportLimit)->toIterable() as $_item) {
+			$batch[] = $_item;
+			if (count($batch) === self::RENDERED_EXPORT_BATCH_SIZE) {
+				$renderBatch();
+			}
+		}
+		if ($batch !== []) {
+			$renderBatch();
+		}
+
+		$header = (new ExcelDataModel([], $this->columns, $this->getTranslator()))->getHeader();
+		$this->sendExport($export, $rows, array_combine(array_keys($this->columns), $header), $queryObject, $ids);
+	}
+
+	/**
+	 * @param list<int|string>|null $ids ID záznamů v pořadí řádků, když jsou $source vyrenderované řádky $query
+	 */
+	private function sendExport(Export $export, mixed $source, array $columns, ?QueryObject $query = null, ?array $ids = null): never
 	{
 		// audit + doruceni resi adt/exporter (ExportLog vznika VZDY;
 		// nad syncRowLimit background + e-mail). Filtry se nepredavaji
@@ -433,7 +493,7 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 			identifier: $this->gridName,
 			// nazev sekce = nazev sheetu = zaklad nazvu souboru: uzivatel
 			// stahne product_....xlsx a najde v nem list "product"
-			sections: new ExportSection(GeneratorHelper::baseName($this->gridName), $source, $columns),
+			sections: new ExportSection(GeneratorHelper::baseName($this->gridName), $source, $columns, query: $query, ids: $ids),
 			generator: $export instanceof \Contributte\Datagrid\Export\ExportCsv && !$export instanceof \ADT\Datagrid\Model\Export\Excel\ExportExcel
 				? $this->csvExportGenerator
 				: $this->excelExportGenerator,
@@ -609,6 +669,13 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		$export = new ExportCsv($this, '', $csvFileName, $filtered, $outputEncoding, $delimiter, $includeBom);
 		$this->addToExports($export)->setIcon('file-export');
 		return $export;
+	}
+
+	/** Strop exportu dotazu nad jiným EntityManagerem, než má exporter; větší výběr grid odmítne. */
+	public function setRenderedExportLimit(int $limit): static
+	{
+		$this->renderedExportLimit = $limit;
+		return $this;
 	}
 
 	public function addExportExcel(
