@@ -34,6 +34,7 @@ delete.label: Delete
 delete.in_use: "The item cannot be deleted, other data refer to it."
 delete.not_found: "The item no longer exists."
 delete.done: "Deleted."
+export.too_large: "The export is limited to %limit% records. Narrow the selection by period or filter."
 yes: "Yes"
 no: "No"
 advanced_search.submit: Filter

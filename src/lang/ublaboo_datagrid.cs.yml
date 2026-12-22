@@ -34,6 +34,7 @@ delete.label: Smazat
 delete.in_use: "Záznam nelze smazat, je navázaný na další data."
 delete.not_found: "Záznam už neexistuje."
 delete.done: "Smazáno."
+export.too_large: "Export je omezen na %limit% záznamů. Zužte výběr obdobím nebo filtrem."
 yes: "Ano"
 no: "Ne"
 advanced_search.submit: Filtrovat
