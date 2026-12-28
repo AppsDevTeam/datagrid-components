@@ -253,21 +253,32 @@ abstract class BaseGrid extends Control
 		$nextId = $this->getParameter('next_id');
 		$previousId = $this->getParameter('prev_id');
 		$parentId = $this->getParameter('parent_id');
-		$item = $this->createQueryObject()->byId($itemId)->fetchOne();
+		$item = $this->createQueryObject()->byId($itemId)->fetchOneOrNull();
+		$parent = $this->isTreeView() && $parentId ? $this->createQueryObject()->byId($parentId)->fetchOneOrNull() : null;
+		$previous = $previousId ? $this->createQueryObject()->byId($previousId)->fetchOneOrNull() : null;
+		$next = !$previousId && $nextId ? $this->createQueryObject()->byId($nextId)->fetchOneOrNull() : null;
+
+		// záznam mezitím někdo smazal; přesměrování načte grid se skutečnými řádky
+		if (
+			!$item
+			|| ($this->isTreeView() && $parentId && !$parent)
+			|| ($previousId && !$previous)
+			|| (!$previousId && $nextId && !$next)
+		) {
+			$this->getPresenter()->flashMessageError('ublaboo_datagrid.delete.not_found');
+			$this->getPresenter()->redirect('this');
+		}
+
 		$parentChanged = false;
 
 		if ($this->isTreeView()) {
-			$parent = $parentId ? $this->createQueryObject()->byId($parentId)->fetchOne() : null;
 			$getter = 'get' . ucfirst($this->treeViewParentProperty);
 			$setter = 'set' . ucfirst($this->treeViewParentProperty);
 			$parentChanged = $item->$getter() !== $parent;
 			$item->$setter($parent);
 		}
 
-		$previousPosition = $previousId ? $this->createQueryObject()->byId($previousId)->fetchOne()->getPosition() : null;
-		$nextPosition = !$previousId && $nextId ? $this->createQueryObject()->byId($nextId)->fetchOne()->getPosition() : null;
-
-		$item->setPosition(static::getSortRowsPosition($item->getPosition(), $previousPosition, $nextPosition, $parentChanged));
+		$item->setPosition(static::getSortRowsPosition($item->getPosition(), $previous?->getPosition(), $next?->getPosition(), $parentChanged));
 		$this->getEntityManager()->flush();
 	}
 
