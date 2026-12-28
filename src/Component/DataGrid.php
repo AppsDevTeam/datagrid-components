@@ -332,6 +332,8 @@ class DataGrid extends \Contributte\Datagrid\Datagrid
 		}
 
 		$dataSource->filter($this->assembleFilters());
+		// výchozí řazení (setDefaultSort) datagrid nastaví až při vykreslení a starém exportu (onRender, onExport)
+		$this->findDefaultSort();
 		$dataSource->sort($this->createSorting($this->sort, $this->sortCallback));
 
 		return $dataSource->getQueryObject();
